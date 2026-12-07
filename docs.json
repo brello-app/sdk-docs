@@ -42,6 +42,7 @@
               "typescript/anthropic",
               "typescript/google",
               "typescript/openrouter",
+              "typescript/antseed",
               "typescript/configuration"
             ]
           }
@@ -58,6 +59,7 @@
               "python/anthropic",
               "python/google",
               "python/openrouter",
+              "python/antseed",
               "python/configuration"
             ]
           }

@@ -480,7 +480,8 @@
               "anthropic",
               "google_ai_studio",
               "google_vertex_ai",
-              "openrouter"
+              "openrouter",
+              "antseed"
             ]
           },
           "model": {
@@ -506,6 +507,16 @@
           "reportedCostCredits": {
             "type": "number",
             "minimum": 0
+          },
+          "costEstimate": {
+            "type": "object",
+            "properties": {
+              "currency": { "type": "string", "enum": ["USD"] },
+              "amount": { "type": "string", "pattern": "^\\d{1,10}(\\.\\d{1,12})?$" },
+              "source": { "type": "string", "enum": ["antseed_response", "antseed_stream"] }
+            },
+            "required": ["currency", "amount", "source"],
+            "additionalProperties": false
           },
           "attemptIndex": {
             "type": "integer",
@@ -996,7 +1007,8 @@
               "anthropic",
               "google_ai_studio",
               "google_vertex_ai",
-              "openrouter"
+              "openrouter",
+              "antseed"
             ]
           },
           "type": {

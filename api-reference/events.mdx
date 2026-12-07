@@ -16,7 +16,8 @@ A `202` response confirms queue acceptance for valid events. Processing and cost
 - Keep each event at or below 64,000 UTF-8 bytes. One oversized event rejects the entire request with `413`.
 - Use uncompressed `application/json`.
 - Use `usage: null` when usage is unknown.
-- The provider values are `openai`, `anthropic`, `google_ai_studio`, `google_vertex_ai`, and `openrouter`.
+- The provider values are `openai`, `anthropic`, `google_ai_studio`, `google_vertex_ai`, `openrouter`, and `antseed`.
+- Antseed events can include a USD `costEstimate`. See [Antseed cost estimates](/guides/events#antseed-cost-estimates) for the amount format and source values.
 - The server validates each event after applying [privacy filters](/guides/privacy).
 
 See [token accounting](/guides/events), [end-user identity](/guides/end-users), [privacy controls](/guides/privacy), and [retry handling](/guides/errors).

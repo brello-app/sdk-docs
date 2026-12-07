@@ -1,0 +1,74 @@
+---
+title: "Antseed"
+description: "Track usage and seller-specific USD estimates for requests routed through Antseed."
+---
+
+Install the Brello TypeScript SDK 0.0.6 or later and the provider client you use. Set `BRELLO_API_KEY` to your Brello project ingestion key.
+
+```bash
+npm install @brello/sdk@0.0.6 openai
+```
+
+## Connect a gateway or local proxy
+
+In gateway mode, set `ANTSEED_BASE_URL` to the gateway's HTTPS `/v1` URL and `ANTSEED_API_KEY` to its API key. Configure `ANTSEED_TRUSTED_GATEWAY_ORIGIN` separately with the approved origin, such as `https://gateway.example.com`, without a trailing slash. The example disables redirects.
+
+Set `ANTSEED_MODE=local` for a loopback buyer proxy. The example defaults to `http://localhost:8377/v1` and uses a placeholder key.
+
+```ts
+import { Brello } from '@brello/sdk';
+import OpenAI from 'openai';
+
+const brello = new Brello();
+
+const mode = process.env.ANTSEED_MODE ?? 'gateway';
+if (mode !== 'gateway' && mode !== 'local') {
+  throw new Error('Set ANTSEED_MODE to gateway or local.');
+}
+
+const configuredUrl = process.env.ANTSEED_BASE_URL?.trim();
+if (!configuredUrl && mode === 'gateway') {
+  throw new Error('Set ANTSEED_BASE_URL to your Antseed gateway URL.');
+}
+const url = new URL(configuredUrl || 'http://localhost:8377/v1');
+const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+const validEndpoint = mode === 'gateway'
+  ? url.protocol === 'https:'
+  : loopback && ['http:', 'https:'].includes(url.protocol);
+if (!validEndpoint || url.username || url.password || url.search || url.hash ||
+    !/^\/v1\/?$/.test(url.pathname)) {
+  throw new Error('Use an HTTPS gateway URL or a loopback proxy URL ending in /v1.');
+}
+
+if (mode === 'gateway') {
+  const trustedOrigin = process.env.ANTSEED_TRUSTED_GATEWAY_ORIGIN?.trim();
+  if (!trustedOrigin || url.origin !== trustedOrigin) {
+    throw new Error('ANTSEED_BASE_URL must match the trusted Antseed gateway origin.');
+  }
+}
+
+const apiKey = mode === 'local' ? 'antseed' : process.env.ANTSEED_API_KEY?.trim();
+if (!apiKey) throw new Error('Set ANTSEED_API_KEY for your gateway.');
+
+const client = brello.wrap(
+  new OpenAI({
+    apiKey,
+    baseURL: url.href,
+    fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }),
+  }),
+  { provider: 'antseed' },
+);
+await client.chat.completions.create({
+  model: 'kimi-k2.6',
+  messages: [{ role: 'user', content: 'Hello' }],
+});
+await brello.flush();
+```
+
+For Anthropic, pass the validated origin as `baseURL`, the key as `authToken`, and the same redirect-rejecting `fetch` option. Wrap the client with `{ provider: 'antseed' }`.
+
+## Track costs
+
+Brello observes OpenAI Chat Completions and Responses, and Anthropic Messages. Regular responses can report an estimated USD cost in a header. For streaming calls, the SDK combines final token usage with the serving seller's input, cached-input, and output rates when available. Enable final usage for Chat Completions with `stream_options.include_usage`. For streaming cost estimates, use the provider's `create` method with streaming enabled.
+
+See [Antseed event fields](/guides/events#antseed-cost-estimates) and [daily budget settings](/guides/daily-budgets).

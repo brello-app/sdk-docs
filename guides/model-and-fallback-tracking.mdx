@@ -7,6 +7,8 @@ Use TypeScript SDK 0.0.4 or Python SDK 0.0.2 or later. The SDK records the model
 
 ## Follow model alias changes
 
+Antseed events include requested and resolved models when available. Because Antseed can route the same alias to different sellers, Brello excludes Antseed from model-alias change detection.
+
 Brello establishes a baseline from the first successful response with both model IDs, scoped to your project, environment, provider, endpoint, and requested model. It confirms a change after three consecutive observed resolutions to the same new model within 24 hours. OpenRouter's `openrouter/auto` and `openrouter/free` routes are excluded from alias change detection because they can select different models on different calls.
 
 The comparison reports output tokens and estimated cost per call, p50 and p95 duration, and sample counts for successful calls that match each model. Error rate uses all calls in each comparison period. Missing usage or estimates reduce the number of samples for those metrics. The SDK collects no prompt or response content and the comparison does not measure output quality.

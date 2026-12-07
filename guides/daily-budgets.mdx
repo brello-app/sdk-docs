@@ -3,9 +3,11 @@ title: "Daily SDK budgets"
 description: "Set a daily limit on estimated live SDK costs and handle blocked provider calls."
 ---
 
-Open **Spend → Budgets** in your project. Under **Daily SDK budget**, enter a daily USD limit, enable **Block new calls at the daily limit**, and save. The limit applies to live calls and resets at midnight UTC. Use an SDK build with daily budget enforcement support.
+Open **Spend → Budgets** in your project. Under **Daily SDK budget**, enter a daily USD limit, enable **Block new calls at the daily limit**, and save. The limit applies to live calls and resets at midnight UTC. Use TypeScript SDK 0.0.5 or Python SDK 0.0.3 or later.
 
-Brello compares the limit with aggregated SDK cost estimates. OpenRouter reported credits are excluded. When known estimated cost reaches the limit, Brello sends a block in [SDK configuration](/api-reference/config). The SDK raises `BudgetExceededError` before a new provider call, including app-managed retries and fallback calls. Requests and streams that have started can finish. Blocked calls produce no provider usage event.
+Brello compares the limit with aggregated SDK cost estimates. OpenRouter reported credits are excluded. Antseed USD estimates appear in spend and count toward this limit only when a project owner enables **Include Antseed estimates in daily budget enforcement**. The option is off by default.
+
+When known estimated cost reaches the limit, Brello sends a block in [SDK configuration](/api-reference/config). The SDK raises `BudgetExceededError` before a new provider call, including app-managed retries and fallback calls. Requests and streams that have started can finish. Blocked calls produce no provider usage event.
 
 ## Handle a blocked call
 
@@ -41,4 +43,10 @@ The expiry describes the cached decision. A refresh can change that decision. Bo
 
 The SDK refreshes configuration in the background. A cold instance can start provider calls before the first config response arrives. A failed refresh cannot extend a block. Calls can proceed after expiry or when Brello reports an unknown budget state.
 
+If the Antseed breakdown is unavailable and the option is off, Brello can still block on confirmed non-Antseed costs that reach the limit. Otherwise, the budget stays unknown while the data is incomplete.
+
 Actual spend can exceed the limit because of in-flight calls, cost processing and refresh delays, missing prices, or connectivity outages.
+
+## Upgrade a self-hosted deployment
+
+Upgrade the API and worker with the Antseed provider and budget migrations (`0037` through `0039`). For the first rollout of the new budget policy, follow the deployment cutover procedure. After the budget migrations apply, recover with a release that supports Antseed budget exclusions.

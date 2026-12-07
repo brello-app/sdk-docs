@@ -34,4 +34,6 @@ Attribute and user-identifier collection follow effective project settings. Omit
 | `unknown` | Cost data is missing or stale, or known spend is below the limit and some requests remain unpriced. Calls can proceed. |
 | `blocked` | Known estimated spend reached the daily limit. The response includes `reason: "daily_budget_exceeded"` and a UTC `expiresAt`. |
 
+Brello evaluates the project's Antseed inclusion setting before returning the budget state. Both SDKs use the resulting state from this response.
+
 A successful response with `allowed`, `unknown`, or no `budget` clears a cached block. A failed refresh leaves the original expiry in place. Calculate the remaining lifetime from `serverTime`, track it on a monotonic clock, and cap the block at UTC midnight. See the [daily budget guide](/guides/daily-budgets).

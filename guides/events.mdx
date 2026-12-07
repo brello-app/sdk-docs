@@ -13,7 +13,7 @@ Send one `llm.request` event after each provider attempt finishes. Give every ne
 | `type` | `"llm.request"` |
 | `occurredAt` | ISO 8601 timestamp with `Z` or a timezone offset |
 | `durationMs` | Nonnegative integer, in milliseconds |
-| `provider` | `openai`, `anthropic`, `google_ai_studio`, `google_vertex_ai`, or `openrouter` |
+| `provider` | `openai`, `anthropic`, `google_ai_studio`, `google_vertex_ai`, `openrouter`, or `antseed` |
 | `model` | String, 1–256 characters |
 | `status` | `success`, `error`, or `cancelled` |
 | `usage` | Token usage object or `null` |
@@ -55,6 +55,7 @@ Use `usage: null` when usage is unknown, including failed or cancelled calls wit
 | `attemptKind` | `primary` at index 1. `retry` or `fallback` at indexes 2–100 |
 | `routedProvider` | Upstream provider reported by the client when available, 1–128 characters |
 | `reportedCostCredits` | Nonnegative cost reported by OpenRouter in credits, when available |
+| `costEstimate` | Optional Antseed USD estimate with amount and source |
 | `providerRequestId` | 1–256 characters |
 | `billing.mode` | `standard`, `batch`, `unknown` |
 | `billing.serviceTier` | 1–64 characters |
@@ -78,6 +79,22 @@ Use `usage: null` when usage is unknown, including failed or cancelled calls wit
 Attributes support up to 32 entries. Keys start with an ASCII letter, followed by ASCII letters, digits, underscores, dots, or hyphens, up to 64 characters total. Values are strings up to 256 characters, finite numbers, or booleans. Arrays, nested objects, and null values are not supported. `plan` is an attribute, not a top-level field.
 
 The SDK sets `model` to the response model ID when available and uses the requested model ID otherwise. See [model versions and fallback attempts](/guides/model-and-fallback-tracking) for context examples.
+
+## Antseed cost estimates
+
+Use `provider: "antseed"` and put the serving seller's Antseed peer ID in `routedProvider` when available. Use `providerRequestId` for the request ID.
+
+```json
+{
+  "currency": "USD",
+  "amount": "0.00125",
+  "source": "antseed_response"
+}
+```
+
+Send this object as `costEstimate`. Use `antseed_response` for an estimate reported in a response header and `antseed_stream` for one calculated from final streamed usage and seller rates. Send a nonnegative decimal string with up to 10 integer and 12 fractional digits. Send `"0"` for a confirmed free request. Omit the field when the estimate is unavailable, and omit `reportedCostCredits` for Antseed events.
+
+Brello preserves the estimate source and rounds USD amounts half up to microdollars for spend aggregation. Missing seller estimates stay unpriced because model catalog prices do not represent seller-specific rates.
 
 ## Provider key fingerprints
 

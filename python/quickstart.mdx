@@ -1,6 +1,6 @@
 ---
 title: "Python quickstart"
-description: "Wrap your OpenAI, Anthropic, Google Gen AI, or OpenRouter Python client and send your first usage event."
+description: "Wrap your OpenAI, Anthropic, Google Gen AI, OpenRouter, or Antseed Python client and send your first usage event."
 ---
 
 Use Python 3.10 or newer and a Brello [project ingestion key](/guides/authentication). Configure your provider credentials separately.
@@ -10,7 +10,7 @@ Use Python 3.10 or newer and a Brello [project ingestion key](/guides/authentica
 Install `brello-sdk` from PyPI into your application's environment. The package imports as `brello`.
 
 ```bash
-python -m pip install brello-sdk==0.0.2
+python -m pip install brello-sdk==0.0.4
 ```
 
 Keep your existing provider client dependency. Set your project key on the server:
@@ -90,4 +90,4 @@ Make a provider call with the wrapped client, or finish consuming a stream. If y
 
 In Brello, open your project's **Settings** and look for **Connected** under SDK activity. The status appears after the worker stores an event.
 
-See the [OpenAI guide](/python/openai), [Anthropic guide](/python/anthropic), [Google guide](/python/google), [OpenRouter guide](/python/openrouter), or [configuration and delivery](/python/configuration) for examples.
+See the [OpenAI guide](/python/openai), [Anthropic guide](/python/anthropic), [Google guide](/python/google), [OpenRouter guide](/python/openrouter), [Antseed guide](/python/antseed), or [configuration and delivery](/python/configuration) for examples.
