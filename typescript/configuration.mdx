@@ -52,6 +52,14 @@ Changes to collection settings can take up to 60 seconds to reach a running SDK.
 
 Send application user IDs and allowlisted attributes. Brello collects usage metadata without reading prompts, output text, tool arguments or results, or embedding vectors. See [privacy and collection settings](/guides/privacy).
 
+## Track fallback attempts
+
+Pass a shared request ID and a one-based attempt index for each call through your application's router. See [model versions and fallback attempts](/guides/model-and-fallback-tracking) for examples and field limits.
+
+## Enforce a daily budget
+
+Builds with daily budget support use a cached project block to stop new live provider calls. See [daily SDK budgets](/guides/daily-budgets) for setup and error handling.
+
 ## Batch and flush events
 
 The SDK starts a delivery after 20 events or about two seconds. It holds up to 500 events or 2 MiB of serialized events, including the batch in flight. When the buffer fills, the SDK evicts older pending events. Events expire after 60 seconds.

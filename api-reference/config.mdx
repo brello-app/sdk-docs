@@ -1,6 +1,6 @@
 ---
 title: "Get configuration"
-description: "Verify a project key and fetch effective collection and transport settings."
+description: "Verify a project key and fetch collection, transport, and daily budget settings."
 openapi: "/openapi.json GET /config"
 ---
 
@@ -15,7 +15,8 @@ The response can contain a project-scoped identity secret. Never log the complet
 | Field | Current behavior |
 | --- | --- |
 | `schemaVersion` | `"1"` |
-| `refreshAfterSeconds` | 60 |
+| `refreshAfterSeconds` | 30 when a daily budget state is returned. Otherwise 60 |
+| `budget` | Optional. Returned for live keys on projects with an enabled daily budget |
 | `collection.eventsEnabled` | true |
 | `collection.contentCollectionSupported` | false |
 | `transport.maxBatchEvents` | 50 |
@@ -24,3 +25,13 @@ The response can contain a project-scoped identity secret. Never log the complet
 | `identity.endUser` | Legacy HMAC settings when available, otherwise null |
 
 Attribute and user-identifier collection follow effective project settings. Omit disabled fields when you send events. Check the event receipt separately to confirm queue acceptance.
+
+## Daily budget state
+
+| State | Meaning |
+| --- | --- |
+| `allowed` | Fresh cost data is below the daily limit and has no unpriced requests. |
+| `unknown` | Cost data is missing or stale, or known spend is below the limit and some requests remain unpriced. Calls can proceed. |
+| `blocked` | Known estimated spend reached the daily limit. The response includes `reason: "daily_budget_exceeded"` and a UTC `expiresAt`. |
+
+A successful response with `allowed`, `unknown`, or no `budget` clears a cached block. A failed refresh leaves the original expiry in place. Calculate the remaining lifetime from `serverTime`, track it on a monotonic clock, and cap the block at UTC midnight. See the [daily budget guide](/guides/daily-budgets).

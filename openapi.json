@@ -430,7 +430,6 @@
           }
         },
         "required": ["schemaVersion", "sdk", "events"],
-        "additionalProperties": false,
         "description": "Events are validated independently for partial acceptance. Body limits are UTF-8 bytes. Authenticated project and environment are never taken from this payload."
       },
       "SdkInfo": {
@@ -452,8 +451,7 @@
             "maxLength": 128
           }
         },
-        "required": ["name", "version"],
-        "additionalProperties": false
+        "required": ["name", "version"]
       },
       "LlmRequestEvent": {
         "type": "object",
@@ -481,13 +479,42 @@
               "openai",
               "anthropic",
               "google_ai_studio",
-              "google_vertex_ai"
+              "google_vertex_ai",
+              "openrouter"
             ]
           },
           "model": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256
+          },
+          "requestedModel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "resolvedModel": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "routedProvider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "reportedCostCredits": {
+            "type": "number",
+            "minimum": 0
+          },
+          "attemptIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "attemptKind": {
+            "type": "string",
+            "enum": ["primary", "retry", "fallback"]
           },
           "status": {
             "type": "string",
@@ -517,6 +544,19 @@
           "usage": {
             "$ref": "#/components/schemas/TokenUsage"
           },
+          "endpointKind": {
+            "type": ["string", "null"],
+            "enum": [
+              "responses",
+              "chat",
+              "embeddings",
+              "messages",
+              "google-generate",
+              "google-embedding",
+              "unknown",
+              null
+            ]
+          },
           "billing": {
             "type": "object",
             "properties": {
@@ -528,9 +568,18 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
+              },
+              "requestedTier": {
+                "type": ["string", "null"],
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "servedTier": {
+                "type": ["string", "null"],
+                "minLength": 1,
+                "maxLength": 64
               }
-            },
-            "additionalProperties": false
+            }
           },
           "error": {
             "type": "object",
@@ -545,8 +594,7 @@
                 "minimum": 100,
                 "maximum": 599
               }
-            },
-            "additionalProperties": false
+            }
           },
           "attributes": {
             "type": "object",
@@ -576,8 +624,7 @@
           "status",
           "usage"
         ],
-        "additionalProperties": false,
-        "description": "One completed provider attempt. Delivery retries reuse the event UUID; a new provider attempt gets a new UUID. Content is not collected in beta. Unknown fields are rejected; legacy content/prompt/completion/messages fields are discarded before validation."
+        "description": "One completed provider attempt. Delivery retries reuse the event UUID. Unknown fields and request or response content are discarded. Known fields are validated."
       },
       "ProviderKeyReference": {
         "type": "object",
@@ -594,8 +641,7 @@
                 "pattern": "^[a-f0-9]{64}$"
               }
             },
-            "required": ["algorithm", "value"],
-            "additionalProperties": false
+            "required": ["algorithm", "value"]
           },
           "hint": {
             "type": "object",
@@ -610,12 +656,10 @@
                 "pattern": "^[A-Za-z0-9_-]{3,32}(?:\\.\\.\\.|…)[A-Za-z0-9_-]{3,12}$"
               }
             },
-            "required": ["format", "value"],
-            "additionalProperties": false
+            "required": ["format", "value"]
           }
         },
         "required": ["fingerprint"],
-        "additionalProperties": false,
         "description": "SHA-256 fingerprint of the provider secret, never the secret itself. A redacted hint is optional and is only a heuristic matching signal."
       },
       "EndUserReference": {
@@ -631,6 +675,18 @@
       "IdentifiedEndUserReference": {
         "type": "object",
         "properties": {
+          "idHash": {
+            "type": "string",
+            "not": {}
+          },
+          "algorithm": {
+            "type": "string",
+            "not": {}
+          },
+          "keyVersion": {
+            "type": "string",
+            "not": {}
+          },
           "id": {
             "type": "string",
             "minLength": 1,
@@ -647,7 +703,6 @@
             "maxLength": 200
           }
         },
-        "additionalProperties": false,
         "anyOf": [
           {
             "required": ["id"]
@@ -665,6 +720,18 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           },
+          "id": {
+            "type": "string",
+            "not": {}
+          },
+          "name": {
+            "type": "string",
+            "not": {}
+          },
+          "plan": {
+            "type": "string",
+            "not": {}
+          },
           "algorithm": {
             "type": "string",
             "enum": ["hmac-sha256"]
@@ -676,7 +743,6 @@
           }
         },
         "required": ["idHash", "algorithm", "keyVersion"],
-        "additionalProperties": false,
         "description": "Legacy project-scoped HMAC identity. It is kept separate from supplied IDs and names."
       },
       "TokenUsage": {
@@ -695,29 +761,51 @@
             "description": "Total billable output tokens; reasoning tokens must not be added again."
           },
           "cacheReadInputTokens": {
-            "type": "integer",
+            "type": ["integer", "null"],
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "cacheWriteInputTokens": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reasoningTokens": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "combinesRequests": {
+            "type": "boolean",
+            "description": "Usage combines multiple provider requests, so per-request pricing conditions may be unknown."
+          },
           "cacheCreationInputTokens": {
-            "type": "object",
+            "type": ["object", "null"],
             "properties": {
               "fiveMinutes": {
-                "type": "integer",
+                "type": ["integer", "null"],
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
               "oneHour": {
-                "type": "integer",
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "thirtyMinutes": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "twelveHours": {
+                "type": ["integer", "null"],
                 "minimum": 0,
                 "maximum": 9007199254740991
               }
-            },
-            "additionalProperties": false
+            }
           }
         },
         "required": ["inputTokens", "outputTokens"],
-        "additionalProperties": false,
         "description": "Null means unknown usage, never zero cost."
       },
       "SdkConfig": {
@@ -741,6 +829,48 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
+              },
+              "budget": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": ["allowed"]
+                      }
+                    },
+                    "required": ["state"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": ["unknown"]
+                      }
+                    },
+                    "required": ["state"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": ["blocked"]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": ["daily_budget_exceeded"]
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": ["state", "reason", "expiresAt"]
+                  }
+                ]
               },
               "project": {
                 "type": "object",
@@ -852,6 +982,104 @@
         },
         "required": ["data"]
       },
+      "PublicModelChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "anthropic",
+              "google_ai_studio",
+              "google_vertex_ai",
+              "openrouter"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "retirement",
+              "price_change",
+              "token_limit_change",
+              "alias_change",
+              "availability",
+              "other"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": ["string", "null"],
+            "format": "uri"
+          },
+          "sourceVerifiedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "previousModelId": {
+            "type": ["string", "null"]
+          },
+          "nextModelId": {
+            "type": ["string", "null"]
+          },
+          "replacementModel": {
+            "type": ["string", "null"]
+          },
+          "replacementPriceNote": {
+            "type": ["string", "null"]
+          },
+          "targetModelIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetModelFamilies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "announcedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "effectiveAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "type",
+          "title",
+          "description",
+          "sourceUrl",
+          "sourceVerifiedAt",
+          "previousModelId",
+          "nextModelId",
+          "replacementModel",
+          "replacementPriceNote",
+          "targetModelIds",
+          "targetModelFamilies",
+          "announcedAt",
+          "effectiveAt",
+          "publishedAt"
+        ]
+      },
       "PublicApiError": {
         "type": "object",
         "properties": {
@@ -887,7 +1115,7 @@
           }
         ],
         "summary": "Accept a batch of SDK events",
-        "description": "One provider attempt per event. Validation is per item; 202 means all valid items were acknowledged by the durable queue, not processed or billed. Retries reuse event UUIDs. Monthly quotas are approximate in beta. Content is discarded before publication. End users may supply a project-scoped ID/name or a legacy HMAC reference. Provider secrets are never accepted.",
+        "description": "One provider attempt per event. Validation is per item; 202 means all valid items were acknowledged by the durable queue, not processed or billed. Events more than seven days old or more than five minutes in the future are rejected. Retries reuse the event UUID and occurrence timestamp. Monthly quotas are approximate in beta. Content is discarded before publication. End users may supply a project-scoped ID/name or a legacy HMAC reference. Provider secrets are never accepted.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1066,6 +1294,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model-changes": {
+      "get": {
+        "operationId": "listPublishedModelChanges",
+        "tags": ["Model changes"],
+        "security": [],
+        "summary": "List all published model changes",
+        "description": "A public catalog across providers, newest publication first. UTC timestamps. Upcoming changes are included once their announcement is published.",
+        "responses": {
+          "200": {
+            "description": "Published provider announcements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PublicModelChange"
+                          }
+                        }
+                      },
+                      "required": ["changes"]
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable. Retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiError"
                 }
               }
             }

@@ -1,0 +1,44 @@
+---
+title: "Daily SDK budgets"
+description: "Set a daily limit on estimated live SDK costs and handle blocked provider calls."
+---
+
+Open **Spend → Budgets** in your project. Under **Daily SDK budget**, enter a daily USD limit, enable **Block new calls at the daily limit**, and save. The limit applies to live calls and resets at midnight UTC. Use an SDK build with daily budget enforcement support.
+
+Brello compares the limit with aggregated SDK cost estimates. OpenRouter reported credits are excluded. When known estimated cost reaches the limit, Brello sends a block in [SDK configuration](/api-reference/config). The SDK raises `BudgetExceededError` before a new provider call, including app-managed retries and fallback calls. Requests and streams that have started can finish. Blocked calls produce no provider usage event.
+
+## Handle a blocked call
+
+Catch the error where your application starts a provider call. For a budget block, return an application-specific response without starting another wrapped provider call.
+
+<CodeGroup>
+```ts TypeScript
+import { BudgetExceededError } from '@brello/sdk';
+
+try {
+  await client.chat.completions.create(params);
+} catch (error) {
+  if (!(error instanceof BudgetExceededError)) throw error;
+  // Explain the daily limit to the caller.
+  console.info('Brello budget block expires at', error.expiresAt);
+}
+```
+
+```python Python
+from brello import BudgetExceededError
+
+try:
+    client.chat.completions.create(**params)
+except BudgetExceededError as error:
+    # Explain the daily limit to the caller.
+    print("Brello budget block expires at", error.expires_at)
+```
+</CodeGroup>
+
+The expiry describes the cached decision. A refresh can change that decision. Both SDKs expose the error code `BRELLO_BUDGET_EXCEEDED`.
+
+## Understand when calls can proceed
+
+The SDK refreshes configuration in the background. A cold instance can start provider calls before the first config response arrives. A failed refresh cannot extend a block. Calls can proceed after expiry or when Brello reports an unknown budget state.
+
+Actual spend can exceed the limit because of in-flight calls, cost processing and refresh delays, missing prices, or connectivity outages.

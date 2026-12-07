@@ -16,7 +16,7 @@ The server removes these legacy top-level event fields before validation and que
 - `inputText`
 - `outputText`
 
-Other undefined fields are rejected. Do not send prompt text through attributes, user names, or other metadata: those fields are not a content-redaction service.
+The server discards unrecognized fields and validates known fields. Do not send prompt text through attributes, user names, or other metadata: those fields are not a content-redaction service.
 
 ## Effective settings
 

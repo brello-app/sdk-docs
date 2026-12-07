@@ -1,0 +1,52 @@
+---
+title: "OpenRouter"
+description: "Track OpenRouter Chat Completions with the Python SDK."
+---
+
+Use Brello with the official OpenRouter client or with an OpenAI client configured to send requests to OpenRouter. Set `BRELLO_API_KEY` to your [Brello project ingestion key](/guides/authentication), `OPENROUTER_API_KEY` to your OpenRouter key, and `OPENROUTER_MODEL` to the model you want to call.
+
+## Use the official OpenRouter client
+
+Install `brello-sdk` version 0.0.2 or later and `openrouter` in your server application's environment.
+
+```python
+import os
+
+from brello import Brello
+from openrouter import OpenRouter
+
+brello = Brello()
+with brello.wrap(OpenRouter(api_key=os.environ["OPENROUTER_API_KEY"]), provider="openrouter") as client:
+    response = client.chat.send(
+        model=os.environ["OPENROUTER_MODEL"],
+        messages=[{"role": "user", "content": "Summarize the release notes."}],
+    )
+```
+
+For async calls, use `await client.chat.send_async(...)`. For a stream, pass `stream=True` and consume it in the client's `with` or `async with` block. Brello records the attempt on completion, error, or cancellation.
+
+## Use the OpenAI client
+
+Install `openai` if your application does not already use it. Set `base_url` on the OpenAI client and select OpenRouter in the Brello wrapper.
+
+```python
+from openai import OpenAI
+
+client = brello.wrap(
+    OpenAI(
+        api_key=os.environ["OPENROUTER_API_KEY"],
+        base_url="https://openrouter.ai/api/v1",
+    ),
+    provider="openrouter",
+)
+```
+
+Call `client.chat.completions.create()` as usual. Use `AsyncOpenAI` for async calls and `stream=True` for streaming. This integration covers Chat Completions. Responses and Embeddings are outside its current coverage.
+
+## Verify and interpret events
+
+After a call completes, check **Connected** in the project's **Settings**. In a short-lived script, call `brello.flush()` or `await brello.aflush()` before exit.
+
+Events use `provider: "openrouter"` and `endpointKind: "chat"`. Brello records model IDs, token counts, the generation ID, the upstream provider name, and the credit cost when those fields are available through the client. A reported cost of zero is preserved. Reported credits are stored separately from estimated cost totals. Brello leaves prompts, generated content, and API keys in your application.
+
+See [model versions and fallback attempts](/guides/model-and-fallback-tracking) to track retries and fallback calls your application starts.

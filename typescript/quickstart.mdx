@@ -1,6 +1,6 @@
 ---
 title: "TypeScript quickstart"
-description: "Wrap your OpenAI, Anthropic, or Google Gen AI client and send your first usage event."
+description: "Wrap your OpenAI, Anthropic, Google Gen AI, or OpenRouter client and send your first usage event."
 ---
 
 Use `@brello/sdk` in a server-side Node.js application. You need Node.js 18 or newer, a Brello project ingestion key, and credentials for your AI provider. Follow your provider SDK's Node.js requirements as well.
@@ -10,10 +10,10 @@ Use `@brello/sdk` in a server-side Node.js application. You need Node.js 18 or n
 Install the Brello SDK in your application directory:
 
 ```bash
-npm install @brello/sdk
+npm install @brello/sdk@0.0.4
 ```
 
-To test from source, run `pnpm install` and `pnpm pack` in the SDK's `typescript` directory. From your application directory, run `npm install` with the tarball path printed by `pnpm pack`.
+To test from source, run `pnpm install` and `pnpm pack` in the TypeScript SDK repository root. From your application directory, run `npm install` with the tarball path printed by `pnpm pack`.
 
 Keep your existing provider SDK dependency. For Google AI Studio or Vertex AI, install `@google/genai` if your application doesn't already use it.
 
@@ -68,9 +68,18 @@ const client = new GoogleGenAI({
 export const gemini = brello.wrap(client, { provider: 'google_vertex_ai' });
 ```
 
+```ts OpenRouter
+import { OpenRouter } from '@openrouter/sdk';
+import { Brello } from '@brello/sdk';
+
+const brello = new Brello();
+const client = new OpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
+export const openrouter = brello.wrap(client, { provider: 'openrouter' });
+```
+
 </CodeGroup>
 
-Keep your existing provider calls. For setup and request examples, see the [OpenAI](/typescript/openai), [Anthropic](/typescript/anthropic), or [Google AI Studio and Vertex AI](/typescript/google) guide.
+Keep your existing provider calls. For setup and request examples, see the [OpenAI](/typescript/openai), [Anthropic](/typescript/anthropic), [Google AI Studio and Vertex AI](/typescript/google), or [OpenRouter](/typescript/openrouter) guide.
 
 ## Verify the connection
 

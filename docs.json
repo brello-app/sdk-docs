@@ -19,7 +19,7 @@
           },
           {
             "group": "Send usage data",
-            "pages": ["guides/events", "guides/end-users", "guides/privacy", "guides/errors"]
+            "pages": ["guides/events", "guides/model-and-fallback-tracking", "guides/daily-budgets", "guides/end-users", "guides/privacy", "guides/errors"]
           },
           {
             "group": "Build integrations",
@@ -37,6 +37,7 @@
               "typescript/openai",
               "typescript/anthropic",
               "typescript/google",
+              "typescript/openrouter",
               "typescript/configuration"
             ]
           }
@@ -52,6 +53,7 @@
               "python/openai",
               "python/anthropic",
               "python/google",
+              "python/openrouter",
               "python/configuration"
             ]
           }
@@ -66,7 +68,7 @@
           },
           {
             "group": "Read API",
-            "pages": ["api-reference/spend", "api-reference/end-users", "api-reference/reports", "api-reference/latest-report", "api-reference/report", "api-reference/report-pdf"]
+            "pages": ["api-reference/spend", "api-reference/end-users", "api-reference/reports", "api-reference/latest-report", "api-reference/report", "api-reference/report-pdf", "api-reference/model-changes"]
           },
           {
             "group": "Webhook events",

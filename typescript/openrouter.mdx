@@ -1,0 +1,57 @@
+---
+title: "OpenRouter"
+description: "Track OpenRouter Chat Completions with the TypeScript SDK."
+---
+
+Use Brello with the official OpenRouter client or with an OpenAI client configured to send requests to OpenRouter. Set `BRELLO_API_KEY` to your [Brello project ingestion key](/guides/authentication), `OPENROUTER_API_KEY` to your OpenRouter key, and `OPENROUTER_MODEL` to the model you want to call.
+
+## Use the official OpenRouter client
+
+Install `@brello/sdk@0.0.4` and `@openrouter/sdk` in your server application.
+
+```ts
+import { Brello } from '@brello/sdk';
+import { OpenRouter } from '@openrouter/sdk';
+
+const brello = new Brello();
+const client = brello.wrap(
+  new OpenRouter({ apiKey: process.env.OPENROUTER_API_KEY }),
+  { provider: 'openrouter' },
+);
+
+const response = await client.chat.send({
+  chatRequest: {
+    model: process.env.OPENROUTER_MODEL!,
+    messages: [{ role: 'user', content: 'Summarize the release notes.' }],
+    stream: false,
+  },
+});
+```
+
+For a stream, set `stream: true` inside `chatRequest` and consume it with `for await...of`. Brello records the attempt when the stream completes, errors, or is closed by the iterator.
+
+## Use the OpenAI client
+
+Install `openai` if your application does not already use it. Set `baseURL` on the OpenAI client and select OpenRouter in the Brello wrapper.
+
+```ts
+import OpenAI from 'openai';
+
+const client = brello.wrap(
+  new OpenAI({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: 'https://openrouter.ai/api/v1',
+  }),
+  { provider: 'openrouter' },
+);
+```
+
+Call `client.chat.completions.create()` as usual, with `stream: true` for streaming. This integration covers Chat Completions. Responses and Embeddings are outside its current coverage.
+
+## Verify and interpret events
+
+After a call completes, check **Connected** in the project's **Settings**. In a short-lived script, run `await brello.flush()` before exit.
+
+Events use `provider: "openrouter"` and `endpointKind: "chat"`. Brello records model IDs, token counts, the generation ID, the upstream provider name, and the credit cost when those fields are available through the client. A reported cost of zero is preserved. Reported credits are stored separately from estimated cost totals. Brello leaves prompts, generated content, and API keys in your application.
+
+See [model versions and fallback attempts](/guides/model-and-fallback-tracking) to track retries and fallback calls your application starts.

@@ -13,7 +13,7 @@ Send one `llm.request` event after each provider attempt finishes. Give every ne
 | `type` | `"llm.request"` |
 | `occurredAt` | ISO 8601 timestamp with `Z` or a timezone offset |
 | `durationMs` | Nonnegative integer, in milliseconds |
-| `provider` | `openai`, `anthropic`, `google_ai_studio`, or `google_vertex_ai` |
+| `provider` | `openai`, `anthropic`, `google_ai_studio`, `google_vertex_ai`, or `openrouter` |
 | `model` | String, 1–256 characters |
 | `status` | `success`, `error`, or `cancelled` |
 | `usage` | Token usage object or `null` |
@@ -47,7 +47,14 @@ Use `usage: null` when usage is unknown, including failed or cancelled calls wit
 | Field | Limit or values |
 | --- | --- |
 | `feature` | 1–64 characters |
-| `logicalRequestId` | 1–128 characters; groups related attempts |
+| `requestedModel` | Model ID in the request, 1–256 characters |
+| `resolvedModel` | Model ID reported in the response, 1–256 characters when present |
+| `endpointKind` | `responses`, `chat`, `embeddings`, `messages`, `google-generate`, `google-embedding`, or `unknown` |
+| `logicalRequestId` | Opaque ID, 1–128 characters, shared by calls in the same application operation |
+| `attemptIndex` | Integer from 1 to 100. Send with `logicalRequestId` and `attemptKind` |
+| `attemptKind` | `primary` at index 1. `retry` or `fallback` at indexes 2–100 |
+| `routedProvider` | Upstream provider reported by the client when available, 1–128 characters |
+| `reportedCostCredits` | Nonnegative cost reported by OpenRouter in credits, when available |
 | `providerRequestId` | 1–256 characters |
 | `billing.mode` | `standard`, `batch`, `unknown` |
 | `billing.serviceTier` | 1–64 characters |
@@ -58,12 +65,19 @@ Use `usage: null` when usage is unknown, including failed or cancelled calls wit
 {
   "feature": "summarize",
   "logicalRequestId": "turn_123",
+  "attemptIndex": 1,
+  "attemptKind": "primary",
+  "endpointKind": "chat",
+  "requestedModel": "example-latest",
+  "resolvedModel": "example-v1",
   "endUser": { "id": "user_123" },
   "attributes": { "plan": "pro", "streaming": true }
 }
 ~~~
 
 Attributes support up to 32 entries. Keys start with an ASCII letter, followed by ASCII letters, digits, underscores, dots, or hyphens, up to 64 characters total. Values are strings up to 256 characters, finite numbers, or booleans. Arrays, nested objects, and null values are not supported. `plan` is an attribute, not a top-level field.
+
+The SDK sets `model` to the response model ID when available and uses the requested model ID otherwise. See [model versions and fallback attempts](/guides/model-and-fallback-tracking) for context examples.
 
 ## Provider key fingerprints
 

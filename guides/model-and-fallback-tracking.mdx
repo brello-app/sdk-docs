@@ -1,0 +1,68 @@
+---
+title: "Model versions and fallback attempts"
+description: "Track which model ran and measure fallback calls made by your application."
+---
+
+Use TypeScript SDK 0.0.4 or Python SDK 0.0.2 or later. The SDK records the model you request as `requestedModel` and the model ID returned by the provider as `resolvedModel` when available. It also records `endpointKind` to distinguish calls such as Chat Completions and Responses.
+
+## Follow model alias changes
+
+Brello establishes a baseline from the first successful response with both model IDs, scoped to your project, environment, provider, endpoint, and requested model. It confirms a change after three consecutive observed resolutions to the same new model within 24 hours. OpenRouter's `openrouter/auto` and `openrouter/free` routes are excluded from alias change detection because they can select different models on different calls.
+
+The comparison reports output tokens and estimated cost per call, p50 and p95 duration, and sample counts for successful calls that match each model. Error rate uses all calls in each comparison period. Missing usage or estimates reduce the number of samples for those metrics. The SDK collects no prompt or response content and the comparison does not measure output quality.
+
+## Group the attempts your application makes
+
+Generate one opaque ID per application operation. Include it on the first call even if that call succeeds. Start with `primary` at index 1. Increment the index on each additional attempt, using `retry` when your application retries and `fallback` when it switches to an alternate route. IDs are limited to 128 characters and indexes to 100.
+
+The examples assume you already have a router that decides when to retry or fall back. The callbacks make the provider calls using Brello-wrapped clients.
+
+<CodeGroup>
+```ts TypeScript
+import { randomUUID } from 'node:crypto';
+import type { AttemptKind, Brello } from '@brello/sdk';
+
+function observeAttempts(brello: Brello) {
+  const logicalRequestId = randomUUID();
+
+  return function run<T>(attemptIndex: number, attemptKind: AttemptKind, call: () => T) {
+    return brello.withContext({ logicalRequestId, attemptIndex, attemptKind }, call);
+  };
+}
+
+// In your router, create one run function for each application operation.
+// Call run(1, 'primary', primaryCall) on the first attempt.
+// If your router switches providers immediately, call run(2, 'fallback', backupCall).
+```
+
+```python Python
+from uuid import uuid4
+
+from brello import AttemptKind, Brello
+
+
+def observe_attempts(brello: Brello):
+    logical_request_id = str(uuid4())
+
+    def run(attempt_index: int, attempt_kind: AttemptKind, call):
+        with brello.with_context(
+            logical_request_id=logical_request_id,
+            attempt_index=attempt_index,
+            attempt_kind=attempt_kind,
+        ):
+            return call()
+
+    return run
+
+
+# Create one run function for each application operation.
+# Call run(1, "primary", primary_call) on the first attempt.
+# If your router switches providers immediately, call run(2, "fallback", backup_call).
+```
+</CodeGroup>
+
+For asynchronous Python calls, keep the `with_context` block open around the `await`. The SDK captures the context when the wrapped provider call starts.
+
+Brello uses grouped operation IDs to calculate fallback rate, known cost of fallback attempts, and known cost of all attempts in operations that fell back. The SDK observes the calls your application makes. OpenRouter's internal attempts and provider SDK retries do not appear as separate Brello attempts. An attempt without available cost is counted as unpriced.
+
+See the [event fields](/guides/events#optional-metadata) for the wire format.

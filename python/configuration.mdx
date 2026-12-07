@@ -44,6 +44,14 @@ with brello.with_context(
 
 Context follows the current async task. Use a regular `with` block around awaited provider calls. Set defaults through `wrap(client, ...)` and pass `end_user=False` or `attributes=False` to omit those fields. Brello includes user and attribute fields when the project permits collection. With hashing enabled, it omits the user until [SDK configuration](/api-reference/config) supplies hashing settings. See [privacy and collection](/guides/privacy).
 
+## Track fallback attempts
+
+Pass a shared request ID and a one-based attempt index for each call through your application's router. See [model versions and fallback attempts](/guides/model-and-fallback-tracking) for examples and field limits.
+
+## Enforce a daily budget
+
+Builds with daily budget support use a cached project block to stop new live provider calls. See [daily SDK budgets](/guides/daily-budgets) for setup and error handling.
+
 ## Batch and flush events
 
 The background worker starts a batch after 20 events or about two seconds. The buffer holds up to 500 events or 2 MiB of serialized events, including the batch in flight. Older pending events are evicted when the buffer fills. Events expire after 60 seconds.
