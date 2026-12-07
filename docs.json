@@ -8,6 +8,10 @@
     "dark": "#2667ff"
   },
   "favicon": "/logo/brello-favicon.svg",
+  "redirects": [
+    { "source": "/sdk", "destination": "/" },
+    { "source": "/sdk/:slug*", "destination": "/:slug*" }
+  ],
   "navigation": {
     "tabs": [
       {
