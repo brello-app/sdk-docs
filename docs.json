@@ -7,7 +7,7 @@
     "light": "#1f62ff",
     "dark": "#2667ff"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "/logo/brello-favicon.svg",
   "navigation": {
     "tabs": [
       {
@@ -88,8 +88,8 @@
     }
   },
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "light": "/logo/brello-light.svg",
+    "dark": "/logo/brello-dark.svg"
   },
   "navbar": {
     "links": [
